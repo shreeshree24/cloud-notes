@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Notes</title>
+<style>
+body{font-family:sans-serif;background:#0f172a;color:#fff;max-width:520px;margin:40px auto;padding:0 16px}
+input{width:70%;padding:12px;border-radius:8px;border:0}
+button{padding:12px;border:0;border-radius:8px;background:#38bdf8;cursor:pointer}
+li{background:#1e293b;margin:8px 0;padding:12px;border-radius:8px;list-style:none;display:flex;justify-content:space-between}
+ul{padding:0} pre{background:#000;color:#4ade80;padding:12px;overflow:auto}
+</style>
+<h1>☁️ Cloud Notes</h1>
+<p>Serverless app (AWS services simulated)</p>
+<input id="text" maxlength="200" placeholder="Write a note"> <button id="add">Add</button>
+<ul id="list"></ul>
+<h3>Logs</h3><pre id="logs"></pre>
+<script type="module">
+import { handler } from "./lambda.mjs";
+const db = {
+  load: async () => JSON.parse(localStorage.getItem("notes") || "[]"),
+  save: async (n) => localStorage.setItem("notes", JSON.stringify(n)),
+};
+const call = async (httpMethod, body, id) => {
+  const r = await handler({ httpMethod, body, queryStringParameters: { id } }, db,
+    (l) => (logs.textContent += l + "\n"));
+  return JSON.parse(r.body);
+};
+async function show() {
+  const notes = await call("GET");
+  list.replaceChildren(...notes.map((n) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    li.textContent = n.text; b.textContent = "Delete";
+    b.onclick = async () => { await call("DELETE", null, n.id); show(); };
+    li.append(b); return li;
+  }));
+}
+add.onclick = async () => { await call("POST", JSON.stringify({ text: text.value })); text.value = ""; show(); };
+show();
+</script>
